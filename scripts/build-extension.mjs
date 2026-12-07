@@ -8,7 +8,7 @@ const extSrc = path.join(root, 'extension');
 const outDir = path.join(root, 'dist-extension');
 const iconsDir = path.join(outDir, 'icons');
 const zipDir = path.join(root, 'dist');
-const zipOut = path.join(zipDir, 'italki-advanced-teacher-search.zip');
+const zipOut = path.join(zipDir, 'italki-better-search.zip');
 
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(iconsDir, { recursive: true });
