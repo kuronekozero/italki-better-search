@@ -1,0 +1,19 @@
+{
+  "name": "italki-advanced-teacher-search",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-extension.mjs",
+    "build:extension": "node scripts/build-extension.mjs",
+    "test": "tsx --test src/core/*.test.ts",
+    "lint": "tsc --noEmit",
+    "clean": "rm -rf dist dist-extension"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  }
+}

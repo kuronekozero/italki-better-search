@@ -1,0 +1,6 @@
+{
+  "name": "italki Advanced Teacher Search",
+  "description": "Manifest V3 browser extension for filtering, comparing, and sorting italki teachers by verified lesson durations and actual per-lesson or hourly-equivalent prices.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

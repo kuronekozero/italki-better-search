@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>italki Advanced Teacher Search</title>
+    <style>
+      body {
+        width: 310px;
+        margin: 0;
+        padding: 16px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #313140;
+        background: #ffffff;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      h1 {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0 0 6px;
+      }
+      p {
+        margin: 0 0 12px;
+        color: #515164;
+        font-size: 12px;
+      }
+      .stat-box {
+        padding: 10px 12px;
+        background: #f5f6f9;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+      }
+      button, a.btn {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+        text-decoration: none;
+        border: 1px solid #d9dce3;
+        background: #ffffff;
+        color: #313140;
+      }
+      a.btn.primary {
+        background: #ff4338;
+        border-color: #ff4338;
+        color: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>italki Advanced Search</h1>
+    <p>Filter and sort teachers directly on italki by exact lesson duration and verified hourly or per-lesson cost.</p>
+    <div id="cache-stats" class="stat-box">Loading local cache...</div>
+    <div class="actions">
+      <button id="clear-cache-btn" type="button">Clear cache</button>
+      <a class="btn primary" href="https://www.italki.com/en/teachers" target="_blank" rel="noreferrer">Open italki</a>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
