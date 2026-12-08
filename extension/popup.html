@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>italki Advanced Teacher Search</title>
+    <title>italki better search</title>
     <style>
       body {
         width: 310px;
@@ -55,15 +55,34 @@
         border-color: #ff4338;
         color: #ffffff;
       }
+      .repo-footer {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid #eef0f4;
+        text-align: center;
+        font-size: 11px;
+        color: #6b7280;
+      }
+      .repo-footer a {
+        color: #515164;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .repo-footer a:hover {
+        color: #ff4338;
+      }
     </style>
   </head>
   <body>
-    <h1>italki Advanced Search</h1>
+    <h1>italki better search</h1>
     <p>Filter and sort teachers directly on italki by exact lesson duration and verified hourly or per-lesson cost.</p>
     <div id="cache-stats" class="stat-box">Loading local cache...</div>
     <div class="actions">
       <button id="clear-cache-btn" type="button">Clear cache</button>
       <a class="btn primary" href="https://www.italki.com/en/teachers" target="_blank" rel="noreferrer">Open italki</a>
+    </div>
+    <div class="repo-footer">
+      <a href="https://github.com/kuronekozero/italki-better-search" target="_blank" rel="noreferrer">github.com/kuronekozero/italki-better-search</a>
     </div>
     <script src="popup.js"></script>
   </body>

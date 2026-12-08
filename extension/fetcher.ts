@@ -1,7 +1,7 @@
 import { parseTeacherProfileHtml, type ParsedProfilePricing } from '../src/core/pricing';
 
-const MAX_CONCURRENT = 3;
-const REQUEST_SPACING_MS = 120;
+const MAX_CONCURRENT = 4;
+const REQUEST_SPACING_MS = 80;
 const REQUEST_TIMEOUT_MS = 10000;
 
 interface QueueJob {

@@ -138,7 +138,13 @@ export function findShowMoreButton(listContainer: HTMLElement | null): HTMLEleme
       (el.textContent || '').trim()
     )
   );
-  if (match && !(match as HTMLButtonElement).disabled) return match;
+  if (
+    match &&
+    !(match as HTMLButtonElement).disabled &&
+    match.getAttribute('aria-disabled') !== 'true'
+  ) {
+    return match;
+  }
   return null;
 }
 
@@ -189,6 +195,21 @@ export function findTeacherListContainer(cards: HTMLElement[]): HTMLElement | nu
 export function extractTeacherIdFromHref(href: string): string | null {
   const match = href.match(/\/teacher\/(\d+)/);
   return match ? match[1] : null;
+}
+
+const RECENTLY_VIEWED_RE =
+  /^(?:recently viewed|недавно просмотрен[оы]?|просмотрено недавно|visto recientemente|vu récemment|zuletzt angesehen|visto di recente|visualizado recentemente|最近浏览|最近見た|最近チェックした講師|최근\s*본.*)$/i;
+
+export function detectRecentlyViewed(card: HTMLElement): boolean {
+  const candidates = card.querySelectorAll<HTMLElement>('span, div, p');
+  for (const el of candidates) {
+    if (el.children.length > 2) continue;
+    const txt = (el.textContent || '').trim();
+    if (txt && txt.length <= 45 && RECENTLY_VIEWED_RE.test(txt)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function extractCardBaseline(
@@ -246,6 +267,7 @@ export function extractCardBaseline(
     advertisedCardPrice,
     advertisedCardCurrency,
     originalIndex: index,
+    isRecentlyViewed: detectRecentlyViewed(card),
   };
 }
 

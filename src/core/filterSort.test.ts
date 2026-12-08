@@ -128,3 +128,26 @@ test('keeps fetching teachers visible while pricing is loading and no active fil
   });
   assert.equal(filtered.length, 0);
 });
+
+test('excludes recently viewed teachers when excludeRecentlyViewed is enabled', () => {
+  const markedTeachers = INITIAL_TEACHER_FIXTURES.map((t, idx) => ({
+    ...t,
+    isRecentlyViewed: idx === 0 || idx === 3,
+  }));
+
+  const keptByDefault = filterAndSortTeachers(markedTeachers, {
+    ...DEFAULT_FILTER_CONFIG,
+    excludeRecentlyViewed: false,
+  });
+  assert.equal(keptByDefault.some((r) => r.teacher.teacherId === INITIAL_TEACHER_FIXTURES[0].teacherId), true);
+  assert.equal(keptByDefault.some((r) => r.teacher.teacherId === INITIAL_TEACHER_FIXTURES[3].teacherId), true);
+
+  const hidden = filterAndSortTeachers(markedTeachers, {
+    ...DEFAULT_FILTER_CONFIG,
+    excludeRecentlyViewed: true,
+    showWithoutMatchingDuration: true,
+  });
+  assert.equal(hidden.some((r) => r.teacher.teacherId === INITIAL_TEACHER_FIXTURES[0].teacherId), false);
+  assert.equal(hidden.some((r) => r.teacher.teacherId === INITIAL_TEACHER_FIXTURES[3].teacherId), false);
+});
+

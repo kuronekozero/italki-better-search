@@ -11,6 +11,7 @@ import type { EvaluatedTeacherMatch, FilterConfig, PriceBasis, SortMode, Teacher
 import { fetchTeacherPricing } from './fetcher';
 import {
   detectPageKind,
+  detectRecentlyViewed,
   extractCardBaseline,
   extractTotalCountText,
   findCardInsertionTarget,
@@ -44,6 +45,7 @@ let pointerTrackerInstalled = false;
 let rescanTimer: number | null = null;
 let lastUrl = '';
 let isBulkLoadingMore = false;
+let bulkLoadMode: '40' | 'all' | null = null;
 let stopBulkLoadRequested = false;
 
 function clearChildren(el: HTMLElement): void {
@@ -367,16 +369,29 @@ function updateEmptyBanner(visibleCount: number, loadedCount: number, listContai
   actions.className = 'itas-empty-actions';
 
   const showMoreBtn = findShowMoreButton(listContainer);
-  if (showMoreBtn) {
+  if (showMoreBtn || isBulkLoadingMore) {
     const loadBtn = document.createElement('button');
     loadBtn.type = 'button';
     loadBtn.className = 'itas-load-more-btn';
-    loadBtn.textContent = isBulkLoadingMore ? 'Loading more...' : 'Load +40 more teachers';
-    loadBtn.disabled = isBulkLoadingMore;
+    loadBtn.textContent = isBulkLoadingMore && bulkLoadMode === '40' ? 'Stop loading' : 'Load +40';
+    if (isBulkLoadingMore && bulkLoadMode === '40') loadBtn.classList.add('itas-load-btn-stopping');
+    loadBtn.disabled = isBulkLoadingMore && bulkLoadMode !== '40';
     loadBtn.addEventListener('click', () => {
-      void loadMoreBatches(2);
+      void loadMoreBatches('40');
     });
     actions.appendChild(loadBtn);
+
+    const loadAllBtn = document.createElement('button');
+    loadAllBtn.type = 'button';
+    loadAllBtn.className = 'itas-load-all-btn';
+    loadAllBtn.textContent =
+      isBulkLoadingMore && bulkLoadMode === 'all' ? `Stop (${loadedCount} loaded)` : 'Load all';
+    if (isBulkLoadingMore && bulkLoadMode === 'all') loadAllBtn.classList.add('itas-load-btn-stopping');
+    loadAllBtn.disabled = isBulkLoadingMore && bulkLoadMode !== 'all';
+    loadAllBtn.addEventListener('click', () => {
+      void loadMoreBatches('all');
+    });
+    actions.appendChild(loadAllBtn);
   }
 
   const resetBtn = document.createElement('button');
@@ -490,6 +505,13 @@ function applyFilteringAndSorting(): void {
 
   ensureScheduleStabilizer(listContainer);
 
+  for (const [tid, card] of cardElementsById.entries()) {
+    const rec = teacherRecordsById.get(tid);
+    if (rec && card.isConnected) {
+      rec.isRecentlyViewed = detectRecentlyViewed(card);
+    }
+  }
+
   const evalById = new Map<string, EvaluatedTeacherMatch>();
   for (const t of allRecords) {
     evalById.set(t.teacherId, evaluateTeacher(t, currentConfig));
@@ -556,22 +578,39 @@ function updateStatusCounter(visibleCount: number, loadedCount: number): void {
 
   statusEl.textContent = `Showing ${visibleCount} of ${loadedCount} loaded · ${verifiedCount} verified${loadingPart}${totalLabel}`;
 
+  const listContainer = findTeacherListContainer(Array.from(cardElementsById.values()));
+  const nativeBtn = findShowMoreButton(listContainer);
+  const showLoadControls = Boolean(nativeBtn) || isBulkLoadingMore;
+
   const loadMoreBtn = document.getElementById('itas-load-more-btn') as HTMLButtonElement | null;
   if (loadMoreBtn) {
-    const listContainer = findTeacherListContainer(Array.from(cardElementsById.values()));
-    const nativeBtn = findShowMoreButton(listContainer);
-    loadMoreBtn.style.display = nativeBtn || isBulkLoadingMore ? '' : 'none';
-    loadMoreBtn.textContent = isBulkLoadingMore ? 'Stop loading' : 'Load +40 more';
+    loadMoreBtn.style.display = showLoadControls ? '' : 'none';
+    const isStopping40 = isBulkLoadingMore && bulkLoadMode === '40';
+    loadMoreBtn.textContent = isStopping40 ? 'Stop loading' : 'Load +40';
+    loadMoreBtn.disabled = isBulkLoadingMore && bulkLoadMode !== '40';
+    loadMoreBtn.classList.toggle('itas-load-btn-stopping', isStopping40);
+  }
+
+  const loadAllBtn = document.getElementById('itas-load-all-btn') as HTMLButtonElement | null;
+  if (loadAllBtn) {
+    loadAllBtn.style.display = showLoadControls ? '' : 'none';
+    const isStoppingAll = isBulkLoadingMore && bulkLoadMode === 'all';
+    const targetCap = totalCountMatch ? `/${totalCountMatch[0]}` : '';
+    loadAllBtn.textContent = isStoppingAll ? `Stop (${loadedCount}${targetCap})` : 'Load all';
+    loadAllBtn.disabled = isBulkLoadingMore && bulkLoadMode !== 'all';
+    loadAllBtn.classList.toggle('itas-load-btn-stopping', isStoppingAll);
   }
 }
 
-async function loadMoreBatches(batches = 2): Promise<void> {
+async function loadMoreBatches(mode: '40' | 'all' = '40'): Promise<void> {
   if (isBulkLoadingMore) {
     stopBulkLoadRequested = true;
     return;
   }
 
+  const maxBatches = mode === 'all' ? 100 : 2;
   isBulkLoadingMore = true;
+  bulkLoadMode = mode;
   stopBulkLoadRequested = false;
   updateStatusCounter(
     filterAndSortTeachers(Array.from(teacherRecordsById.values()), currentConfig).length,
@@ -579,7 +618,7 @@ async function loadMoreBatches(batches = 2): Promise<void> {
   );
 
   try {
-    for (let i = 0; i < batches; i++) {
+    for (let i = 0; i < maxBatches; i++) {
       if (stopBulkLoadRequested) break;
       const cardsBefore = findTeacherCards().length;
       const listContainer = findTeacherListContainer(findTeacherCards());
@@ -588,19 +627,24 @@ async function loadMoreBatches(batches = 2): Promise<void> {
 
       showMoreBtn.click();
 
-      // Wait up to 8s for new teacher cards to append
-      const deadline = Date.now() + 8000;
+      // Wait up to 10s for the next batch of teacher cards to append
+      let appended = false;
+      const deadline = Date.now() + 10000;
       while (Date.now() < deadline && !stopBulkLoadRequested) {
-        await new Promise((r) => setTimeout(r, 250));
+        await new Promise((r) => setTimeout(r, 120));
         if (findTeacherCards().length > cardsBefore) {
+          appended = true;
           scanSearchCards(currentConfig.targetLanguage);
           break;
         }
       }
-      await new Promise((r) => setTimeout(r, 350));
+
+      if (!appended) break;
+      await new Promise((r) => setTimeout(r, 150));
     }
   } finally {
     isBulkLoadingMore = false;
+    bulkLoadMode = null;
     stopBulkLoadRequested = false;
     applyFilteringAndSorting();
   }
@@ -822,7 +866,7 @@ function renderFilterBar(insertion: FilterInsertionTarget): void {
   row2.appendChild(sortGroup);
 
   const toggles: Array<{
-    key: 'includeTrials' | 'includePackages' | 'excludeUnverified' | 'showWithoutMatchingDuration';
+    key: 'includeTrials' | 'includePackages' | 'excludeUnverified' | 'excludeRecentlyViewed' | 'showWithoutMatchingDuration';
     label: string;
     title?: string;
   }> = [
@@ -833,6 +877,11 @@ function renderFilterBar(insertion: FilterInsertionTarget): void {
       title: 'Include discounted 5-lesson / 10-lesson package per-lesson prices in filtering & sorting',
     },
     { key: 'excludeUnverified', label: 'Exclude unverified' },
+    {
+      key: 'excludeRecentlyViewed',
+      label: 'Hide recently viewed',
+      title: 'Hide teachers marked "Recently viewed" by italki',
+    },
     { key: 'showWithoutMatchingDuration', label: 'Show non-matching' },
   ];
 
@@ -854,22 +903,35 @@ function renderFilterBar(insertion: FilterInsertionTarget): void {
     row2.appendChild(lbl);
   }
 
-  const rightWrap = document.createElement('div');
-  rightWrap.className = 'itas-bar-right';
+  const row3 = document.createElement('div');
+  row3.className = 'itas-bar-row itas-bar-footer';
 
   const statusSpan = document.createElement('span');
   statusSpan.id = 'itas-status-summary';
   statusSpan.className = 'itas-status-text';
   statusSpan.textContent = 'Scanning loaded teachers...';
 
+  const footerActions = document.createElement('div');
+  footerActions.className = 'itas-footer-actions';
+
   const loadMoreBtn = document.createElement('button');
   loadMoreBtn.id = 'itas-load-more-btn';
   loadMoreBtn.type = 'button';
   loadMoreBtn.className = 'itas-load-more-btn';
-  loadMoreBtn.textContent = 'Load +40 more';
-  loadMoreBtn.title = 'Load the next 40 teachers from italki so filtering and price sorting cover more results';
+  loadMoreBtn.textContent = 'Load +40';
+  loadMoreBtn.title = 'Load the next 40 teachers from italki';
   loadMoreBtn.addEventListener('click', () => {
-    void loadMoreBatches(2);
+    void loadMoreBatches('40');
+  });
+
+  const loadAllBtn = document.createElement('button');
+  loadAllBtn.id = 'itas-load-all-btn';
+  loadAllBtn.type = 'button';
+  loadAllBtn.className = 'itas-load-all-btn';
+  loadAllBtn.textContent = 'Load all';
+  loadAllBtn.title = 'Keep clicking italki Show more until all available teachers are loaded (click again to stop)';
+  loadAllBtn.addEventListener('click', () => {
+    void loadMoreBatches('all');
   });
 
   const resetBtn = document.createElement('button');
@@ -892,10 +954,10 @@ function renderFilterBar(insertion: FilterInsertionTarget): void {
     applyFilteringAndSorting();
   });
 
-  rightWrap.append(statusSpan, loadMoreBtn, resetBtn);
-  row2.appendChild(rightWrap);
+  footerActions.append(loadMoreBtn, loadAllBtn, resetBtn);
+  row3.append(statusSpan, footerActions);
 
-  bar.append(row1, row2);
+  bar.append(row1, row2, row3);
   insertion.target.insertAdjacentElement(insertion.position, bar);
 }
 
@@ -955,10 +1017,19 @@ function scanSearchCards(targetLanguage: string | null): void {
     } else {
       const existing = teacherRecordsById.get(baseline.teacherId)!;
       existing.originalIndex = index;
+      if (existing.isRecentlyViewed !== baseline.isRecentlyViewed) {
+        existing.isRecentlyViewed = baseline.isRecentlyViewed;
+        needsRender = true;
+      }
     }
   });
 
-  if (needsRender || getEffectiveDurations(currentConfig).length > 0 || currentConfig.sortMode !== 'original') {
+  if (
+    needsRender ||
+    getEffectiveDurations(currentConfig).length > 0 ||
+    currentConfig.sortMode !== 'original' ||
+    currentConfig.excludeRecentlyViewed
+  ) {
     applyFilteringAndSorting();
   }
 }
@@ -1086,6 +1157,7 @@ function resetPageState(): void {
     rescanTimer = null;
   }
   isBulkLoadingMore = false;
+  bulkLoadMode = null;
   stopBulkLoadRequested = false;
   cardElementsById.clear();
   teacherRecordsById.clear();

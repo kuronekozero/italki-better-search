@@ -15,6 +15,7 @@ export const DEFAULT_FILTER_CONFIG: FilterConfig = {
   includeTrials: false,
   includePackages: false,
   excludeUnverified: true,
+  excludeRecentlyViewed: false,
   showWithoutMatchingDuration: false,
   targetLanguage: null,
 };
@@ -59,6 +60,18 @@ export function evaluateTeacher(
   };
 
   const allEligible = teacher.lessons.filter((l) => isLessonEligible(l, effectiveConfig));
+  if (config.excludeRecentlyViewed && teacher.isRecentlyViewed) {
+    return {
+      teacher,
+      matchingLessons: [],
+      allEligibleLessons: allEligible,
+      representativePrice: null,
+      representativeLesson: null,
+      matchesFilters: false,
+      mismatchReason: 'Recently viewed',
+    };
+  }
+
   const isVerifiedTeacher =
     teacher.verificationStatus === 'verified' ||
     (teacher.verificationStatus === 'partial' && allEligible.length > 0);

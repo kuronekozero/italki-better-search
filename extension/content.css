@@ -147,7 +147,13 @@
   cursor: pointer;
 }
 
-.itas-bar-right {
+.itas-bar-footer {
+  justify-content: space-between;
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+}
+
+.itas-footer-actions {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -155,25 +161,51 @@
   margin-left: auto;
 }
 
-.itas-load-more-btn {
+.itas-load-more-btn,
+.itas-load-all-btn {
   padding: 4px 10px;
-  border: 1px solid #fca5a5;
   border-radius: 8px;
-  background: #fff1f0;
-  color: #c81e1e;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-.itas-load-more-btn:hover {
+.itas-load-more-btn {
+  border: 1px solid #d9dce3;
+  background: #ffffff;
+  color: #313140;
+}
+
+.itas-load-more-btn:hover:not(:disabled) {
+  border-color: #9ca3af;
+}
+
+.itas-load-all-btn {
+  border: 1px solid #fca5a5;
+  background: #fff1f0;
+  color: #c81e1e;
+}
+
+.itas-load-all-btn:hover:not(:disabled) {
   background: #ffe4e2;
 }
 
-.itas-load-more-btn:disabled {
-  opacity: 0.65;
+.itas-load-more-btn:disabled,
+.itas-load-all-btn:disabled {
+  opacity: 0.55;
   cursor: wait;
+}
+
+.itas-load-btn-stopping {
+  border-color: #ff4338;
+  background: #ff4338;
+  color: #ffffff;
+}
+
+.itas-load-btn-stopping:hover {
+  background: #e0352b;
 }
 
 .itas-reset-btn {

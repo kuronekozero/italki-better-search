@@ -57,6 +57,8 @@ export interface TeacherPricingRecord {
   extractedAt: number;
   /** Original 0-based position in italki's DOM results. */
   originalIndex: number;
+  /** True when the card carries italki's "Recently viewed" badge. */
+  isRecentlyViewed?: boolean;
 }
 
 export interface FilterConfig {
@@ -71,6 +73,7 @@ export interface FilterConfig {
   includeTrials: boolean;
   includePackages: boolean;
   excludeUnverified: boolean;
+  excludeRecentlyViewed: boolean;
   showWithoutMatchingDuration: boolean;
   /** Active target language slug if known (e.g. 'japanese'). */
   targetLanguage: string | null;

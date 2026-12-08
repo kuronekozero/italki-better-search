@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "italki Advanced Teacher Search",
-  "version": "1.0.0",
+  "name": "italki better search",
+  "version": "1.1.0",
   "description": "Filter, compare, and sort italki teachers by verified lesson durations and actual per-lesson or hourly-equivalent prices.",
   "permissions": [
     "storage"
@@ -15,7 +15,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "italki Advanced Teacher Search",
+    "default_title": "italki better search",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
